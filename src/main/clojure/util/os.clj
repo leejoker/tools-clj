@@ -4,6 +4,7 @@
    [babashka.fs :as fs]
    [cheshire.core :as json]
    [babashka.process :refer [shell process check]]
+   [clojure.java.io :as io]
    [clojure.string :as s])
   (:import [java.util Base64]
            [java.time LocalDateTime]
@@ -159,3 +160,11 @@
   (let [bytes (fs/read-all-bytes (fs/absolutize path))
         base64 (.encodeToString (Base64/getEncoder) bytes)]
     base64))
+
+(defn app-version
+  "Return the application version from classpath resource VERSION or local VERSION file."
+  []
+  (or (some-> (io/resource "VERSION") slurp s/trim not-empty)
+      (when (fs/exists? "VERSION")
+        (some-> (slurp "VERSION") s/trim not-empty))
+      "unknown"))

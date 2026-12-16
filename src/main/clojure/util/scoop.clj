@@ -4,18 +4,18 @@
    [babashka.fs :as fs]
    [clojure.string :as s]
    [config.config :refer [create-plugin-dir tools-home]]
-   [util.git :refer [clone-repo]]
+   [util.git :refer [apply-git-proxy clone-repo]]
    [util.global :refer [tryp]]
    [util.os :refer [add-path cmd-run create-dirs equal-ignore-case? load-config ps-version? remove-path string-format]]))
 
-(def ^:const SCOOP_PACKAGE_GIT_REPO "http://leejoker.top:11566/https://github.com/ScoopInstaller/Scoop.git")
+(def ^:const SCOOP_PACKAGE_GIT_REPO "https://github.com/ScoopInstaller/Scoop.git")
 
 (def ^:const BUCKETS
-  {:main          "http://leejoker.top:11566/https://github.com/ScoopInstaller/Main.git"
-   :versions      "http://leejoker.top:11566/https://github.com/ScoopInstaller/Versions.git"
-   :extras        "http://leejoker.top:11566/https://github.com/ScoopInstaller/Extras.git"
-   :nerd-fonts    "http://leejoker.top:11566/https://github.com/matthewjberger/scoop-nerd-fonts.git"
-   :scoop-clojure "http://leejoker.top:11566/https://github.com/littleli/scoop-clojure"})
+  {:main          "https://github.com/ScoopInstaller/Main.git"
+   :versions      "https://github.com/ScoopInstaller/Versions.git"
+   :extras        "https://github.com/ScoopInstaller/Extras.git"
+   :nerd-fonts    "https://github.com/matthewjberger/scoop-nerd-fonts.git"
+   :scoop-clojure "https://github.com/littleli/scoop-clojure"})
 
 (def ^:const SCOOP_PS1_TEMPLATE
   (str "# {scoop}" (System/lineSeparator)
@@ -98,10 +98,10 @@
           scoop-app-dir (create-dirs (fs/path (scoop-dir) "apps" "scoop" "current"))
           bucket-dir-map (bucket-dirs buckets)]
       (println "Scoop Installing...")
-      (clone-repo SCOOP_PACKAGE_GIT_REPO scoop-app-dir 0)
+      (clone-repo (apply-git-proxy SCOOP_PACKAGE_GIT_REPO) scoop-app-dir 0)
       (println "Scoop Add Buckets...")
       (doseq [[k v] bucket-dir-map]
-        (clone-repo v k 0))
+        (clone-repo (apply-git-proxy v) k 0))
       (write-scoop-shims-file scoop-app-dir)
       (add-path shims)
       (println "Scoop Installed Successfully!"))
