@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: DeLaGuardo/setup-clojure@13.1
+        with:
+          cli: '1.12.8.1686'
+
+      - name: Compile Java sources
+        run: clojure -T:build compile-java
+
+      - name: Run unit tests
+        run: clojure -M:test
+
+      - name: Build uberjar
+        run: clojure -T:build uber
+
+  build-native:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            script: ./scripts/compile
+            binary: bin/tcl
+            artifact: tcl-linux-amd64
+          - os: macos-latest
+            script: ./scripts/compile_darwin
+            binary: bin/tcl
+            artifact: tcl-darwin-arm64
+          - os: windows-latest
+            script: scripts\compile.bat
+            binary: bin/tcl.exe
+            artifact: tcl-windows-amd64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '21'
+          distribution: graalvm
+
+      - uses: DeLaGuardo/setup-clojure@13.1
+        with:
+          cli: '1.12.8.1686'
+
+      - name: Build native binary (Unix)
+        if: runner.os != 'Windows'
+        run: ${{ matrix.script }}
+
+      - name: Build native binary (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: ${{ matrix.script }}
+
+      - name: Smoke test native binary (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          ./${{ matrix.binary }} --version
+          ./${{ matrix.binary }} --help
+
+      - name: Smoke test native binary (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          ${{ matrix.binary }} --version
+          ${{ matrix.binary }} --help
+
+      - name: Prepare release asset
+        shell: bash
+        run: cp "${{ matrix.binary }}" "${{ matrix.artifact }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}

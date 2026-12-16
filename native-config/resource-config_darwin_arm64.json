@@ -9,6 +9,12 @@
       },
       {
         "pattern": "darwin-aarch64/libtcl.dylib"
+      },
+      {
+        "pattern": "^VERSION$"
+      },
+      {
+        "pattern": ".*\\.tl$"
       }
     ]
   }

@@ -1,9 +1,10 @@
 (ns build
-  (:require [clojure.tools.build.api :as b])
+  (:require [clojure.string :as str]
+            [clojure.tools.build.api :as b])
   (:import (java.io File)))
 
 (def lib 'io.leejoker.github/tools-clj)
-(def version (slurp "VERSION"))
+(def version (str/trim (slurp "VERSION")))
 (def class-dir "target/classes")
 (def basis (delay (b/create-basis {:project "deps.edn"})))
 (def jar-file (format "target/%s-%s.jar" (name lib) version))
@@ -14,7 +15,9 @@
 
 (defn copy-src [_]
   (b/copy-dir {:src-dirs   ["src/main/clojure" "src/main/resources"]
-               :target-dir class-dir}))
+               :target-dir class-dir})
+  (b/copy-file {:src    "VERSION"
+                :target (str class-dir "/VERSION")}))
 
 (defn compile-java [_]
   (let [java-package (File. "src/main/java")]

@@ -1,6 +1,7 @@
 #!/bin/bash
+set -euo pipefail
 
-VERSION=0.0.2
+VERSION=$(tr -d '\r\n' < VERSION)
 
 echo "VERSION: $VERSION"
 
@@ -11,6 +12,8 @@ echo "clean done"
 clojure -T:build uber
 
 echo "build uber jar done"
+
+mkdir -p bin
 
 native-image \
     -jar "target/tools-clj-$VERSION-standalone.jar" \

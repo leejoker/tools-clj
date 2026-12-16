@@ -9,6 +9,12 @@
       },
       {
         "pattern": "linux-x86-64/libtcl.so"
+      },
+      {
+        "pattern": "^VERSION$"
+      },
+      {
+        "pattern": ".*\\.tl$"
       }
     ]
   }

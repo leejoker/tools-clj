@@ -9,6 +9,12 @@
       },
       {
         "pattern": "win32-x86-64/tcl.dll"
+      },
+      {
+        "pattern": "^VERSION$"
+      },
+      {
+        "pattern": ".*\\.tl$"
       }
     ]
   }
