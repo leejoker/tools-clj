@@ -75,18 +75,11 @@ jobs:
         shell: cmd
         run: ${{ matrix.script }}
 
-      - name: Smoke test native binary (Unix)
-        if: runner.os != 'Windows'
+      - name: Smoke test native binary
+        shell: bash
         run: |
           ./${{ matrix.binary }} --version
           ./${{ matrix.binary }} --help
-
-      - name: Smoke test native binary (Windows)
-        if: runner.os == 'Windows'
-        shell: cmd
-        run: |
-          ${{ matrix.binary }} --version
-          ${{ matrix.binary }} --help
 
       - name: Prepare release asset
         shell: bash
