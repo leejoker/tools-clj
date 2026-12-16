@@ -31,4 +31,8 @@
       (let [out (completion/generate-powershell-completion data)]
         (is (s/includes? out "Register-ArgumentCompleter -Native -CommandName tcl"))
         (is (s/includes? out "'upgrade'"))
-        (is (s/includes? out "'myext'"))))))
+        (is (s/includes? out "'myext'"))))
+
+    (testing "run-completion prints script"
+      (let [out (with-out-str (completion/run-completion {:args ["zsh"]} data))]
+        (is (s/includes? out "#compdef tcl"))))))

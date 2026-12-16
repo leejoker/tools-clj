@@ -1,0 +1,130 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+INSTALL_DIR="${INSTALL_DIR:-${HOME}/.local/bin}"
+SKIP_BUILD=false
+SETUP_COMPLETION=true
+
+usage() {
+    cat <<EOF
+Usage: $(basename "$0") [options]
+
+Build and install tcl into ${INSTALL_DIR}.
+
+Options:
+  --skip-build       Skip compilation and install existing bin/tcl
+  --dir <path>       Target install directory (default: ~/.local/bin)
+  --no-completion    Do not modify shell rc file for completion
+  -h, --help         Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --skip-build)
+            SKIP_BUILD=true
+            shift
+            ;;
+        --dir)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: --dir requires a path argument" >&2
+                exit 1
+            fi
+            INSTALL_DIR="$2"
+            shift 2
+            ;;
+        --no-completion)
+            SETUP_COMPLETION=false
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+cd "$PROJECT_ROOT"
+
+if [[ "$SKIP_BUILD" != true ]]; then
+    OS_NAME="$(uname -s)"
+    case "$OS_NAME" in
+        Darwin)
+            "$SCRIPT_DIR/compile_darwin"
+            ;;
+        Linux)
+            "$SCRIPT_DIR/compile"
+            ;;
+        *)
+            echo "Unsupported OS for this install script: $OS_NAME" >&2
+            echo "On Windows, please run scripts\\compile.bat and copy bin\\tcl.exe to your PATH." >&2
+            exit 1
+            ;;
+    esac
+fi
+
+BIN_SRC="$PROJECT_ROOT/bin/tcl"
+if [[ ! -f "$BIN_SRC" ]]; then
+    echo "Error: compiled binary not found at $BIN_SRC" >&2
+    exit 1
+fi
+
+mkdir -p "$INSTALL_DIR"
+install -m 755 "$BIN_SRC" "$INSTALL_DIR/tcl"
+
+# Ensure user plugin directory exists
+PLUGINS_DIR="$("$INSTALL_DIR/tcl" plugin path 2>/dev/null || echo "${TOOLS_CLJ_HOME:-$HOME/.tools-clj}/plugins")"
+mkdir -p "$PLUGINS_DIR"
+
+echo ""
+echo "Installed tcl to: $INSTALL_DIR/tcl"
+echo "Plugin directory: $PLUGINS_DIR"
+"$INSTALL_DIR/tcl" --version
+
+setup_shell_completion() {
+    local shell_name rc_file completion_line
+    shell_name="$(basename "${SHELL:-}")"
+    case "$shell_name" in
+        zsh)
+            rc_file="${ZDOTDIR:-$HOME}/.zshrc"
+            completion_line='eval "$(tcl completion zsh)"'
+            ;;
+        bash)
+            rc_file="$HOME/.bashrc"
+            completion_line='eval "$(tcl completion bash)"'
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+
+    touch "$rc_file"
+    if grep -Fq "tcl completion" "$rc_file"; then
+        echo "Shell completion already configured in: $rc_file"
+    else
+        printf '\n# tcl shell completion\n%s\n' "$completion_line" >> "$rc_file"
+        echo "Added shell completion to: $rc_file"
+        echo "Run 'source $rc_file' or open a new terminal to enable completion."
+    fi
+}
+
+if [[ "$SETUP_COMPLETION" == true ]]; then
+    setup_shell_completion
+fi
+
+case ":$PATH:" in
+    *":$INSTALL_DIR:"*) ;;
+    *)
+        echo ""
+        echo "Note: $INSTALL_DIR is not in your PATH."
+        echo "Add the following line to your shell profile (~/.zshrc or ~/.bashrc):"
+        echo "  export PATH=\"$INSTALL_DIR:\$PATH\""
+        ;;
+esac

@@ -135,16 +135,12 @@
 (defn run-completion
   "Print shell completion script for `bash`, `zsh`, or `powershell`."
   [{:keys [args]} data]
-  (let [shell-name (some-> (first args) s/lower-case)]
-    (case shell-name
-      "bash"
-      (print (generate-bash-completion data))
-
-      "zsh"
-      (print (generate-zsh-completion data))
-
-      ("powershell" "pwsh")
-      (print (generate-powershell-completion data))
-
-      (throw (ex-info "Supported shells: bash, zsh, powershell. Usage: tcl completion <shell>"
-                      {:shell shell-name})))))
+  (let [shell-name (some-> (first args) s/lower-case)
+        script     (case shell-name
+                     "bash"                (generate-bash-completion data)
+                     "zsh"                 (generate-zsh-completion data)
+                     ("powershell" "pwsh") (generate-powershell-completion data)
+                     (throw (ex-info "Supported shells: bash, zsh, powershell. Usage: tcl completion <shell>"
+                                     {:shell shell-name})))]
+    (print script)
+    (flush)))
